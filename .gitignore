@@ -1,0 +1,6 @@
+node_modules/
+.next/
+
+# Empty files left by local tooling; not part of this project
+/package-lock.json
+/.github/copilot-memories.jsonl
