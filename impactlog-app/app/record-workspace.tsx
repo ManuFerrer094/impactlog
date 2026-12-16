@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { commitFiles, githubConfig, GitHubError, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
+import { basePath } from "@/lib/publication";
+import { PublicationProgress, type PublishedCommit } from "./publication-progress";
 import {
   ADR_STATUSES,
   ADR_STATUS_LABELS,
@@ -51,16 +52,13 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
   const [isSaving, startSaving] = useTransition();
   const [token, setToken] = useState("");
   const [githubUser, setGitHubUser] = useState<string | null>(null);
-  const [commitUrl, setCommitUrl] = useState<string | null>(null);
+  const [published, setPublished] = useState<PublishedCommit | null>(null);
   const nextId = useRef(1);
-  const snapshotRef = useRef(snapshot);
-  const resetOnHide = useRef(false);
 
   const plan = useMemo(() => (draft ? planRecord(draft, snapshot) : null), [draft, snapshot]);
   const isDirty = hasContent(draft);
 
   useEffect(() => {
-    snapshotRef.current = snapshot;
     const savedToken = sessionStorage.getItem("impactlog.github-token") ?? "";
     if (savedToken) {
       validateGitHubAccess(savedToken).then((user) => {
@@ -68,17 +66,6 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
         setGitHubUser(user);
       }).catch(() => sessionStorage.removeItem("impactlog.github-token"));
     }
-  }, [snapshot]);
-
-  // Next.js keeps visited pages mounted but hidden; start fresh after a saved record.
-  useLayoutEffect(() => {
-    return () => {
-      if (!resetOnHide.current) return;
-      resetOnHide.current = false;
-      setResult(null);
-      setPrivacyConfirmed(false);
-      setDraft(initialDraft(snapshotRef.current));
-    };
   }, []);
 
   useEffect(() => {
@@ -100,13 +87,6 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
       tags: "",
       sections: {},
     };
-  }
-
-  function startRecord() {
-    resetOnHide.current = false;
-    setResult(null);
-    setPrivacyConfirmed(false);
-    setDraft({ date: snapshot.today, documents: [createDocument("journal")] });
   }
 
   function discardRecord() {
@@ -156,11 +136,7 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
     const files = plan.files;
     startSaving(async () => {
       try {
-        const commit = await commitFiles(token, files);
-        const response: SaveResult = { ok: true, files: files.map(({ relativePath, mode }) => ({ relativePath, mode })) };
-        setResult(response);
-        setCommitUrl(commit.url);
-        resetOnHide.current = true;
+        setPublished(await commitFiles(token, files));
         setDraft(null);
       } catch (error) {
         setResult({ ok: false, errors: [error instanceof Error ? error.message : "No se pudo guardar el registro."] });
@@ -168,21 +144,18 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
     });
   }
 
-  if (!draft || !plan) {
+  if (published) {
     return (
-      <section className="start">
-        {result?.ok && <SavedFiles files={result.files} commitUrl={commitUrl} />}
-        <div className="actions start-actions">
-          <button type="button" onClick={startRecord}>
-            Otro registro
-          </button>
-          <Link href="/" className="button primary">
-            Ver panel
-          </Link>
-        </div>
-      </section>
+      <PublicationProgress
+        token={token}
+        commit={published}
+        title="Registro guardado"
+        target={`${basePath}/`}
+        fallbackLabel="Ir al panel"
+      />
     );
   }
+  if (!draft || !plan) return null;
 
   const filesByDocument = new Map<string, PlannedFile>(plan.files.map((file) => [file.documentId, file]));
   const hasMonthlyReview = draft.documents.some((document) => document.kind === "monthlyReview");
@@ -396,23 +369,6 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
         </label>
       ))}
     </fieldset>
-  );
-}
-
-function SavedFiles({ files, commitUrl }: { files: { relativePath: string; mode: "create" | "append" }[]; commitUrl: string | null }) {
-  return (
-    <div className="success" role="status">
-      <strong>Registro guardado.</strong>
-      {commitUrl && <p><a href={commitUrl} target="_blank" rel="noreferrer">Ver el commit en GitHub</a>. La web se actualizará en unos minutos.</p>}
-      <ul>
-        {files.map((file, index) => (
-          <li key={`${file.relativePath}-${index}`}>
-            <span className={`badge ${file.mode}`}>{file.mode === "create" ? "Creado" : "Añadido"}</span>
-            <code>{file.relativePath}</code>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

@@ -15,7 +15,7 @@ Abre http://127.0.0.1:3000. La aplicación lee las plantillas y registros durant
 
 No existe una base de datos ni un backend. En la web publicada, un token fine-grained limitado al fork permite crear un commit atómico mediante la API de GitHub. El token se guarda en `sessionStorage` y desaparece al cerrar la sesión del navegador.
 
-El workflow de Pages vuelve a construir la web después de cada commit. Los registros son públicos: no deben contener información confidencial.
+El workflow de Pages vuelve a construir la web después de cada commit. Al guardar, editar o eliminar, la aplicación muestra el progreso de la publicación: consulta `build-info.json` (el commit con el que se construyó la web, tomado de `GITHUB_SHA`) hasta que incluye el cambio y entonces recarga el panel o el registro. Los registros son públicos: no deben contener información confidencial.
 
 ## Editar o eliminar registros
 

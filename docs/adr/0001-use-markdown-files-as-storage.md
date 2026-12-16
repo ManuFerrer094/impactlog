@@ -46,5 +46,5 @@ The app accesses files only through a storage module (`lib/workspace.ts`). Recor
 
 ## References
 
-- [Engineering Growth README](../../README.md)
-- [impactlog-app README](../../../impactlog-app/README.md)
+- [Engineering Growth README](../../engineering-growth/README.md)
+- [impactlog-app README](../../impactlog-app/README.md)

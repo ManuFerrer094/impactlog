@@ -5,6 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { IndexedDocument } from "@/lib/dashboard";
 import { githubConfig, GitHubError, mutateDocument, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
+import { Markdown } from "@/lib/markdown";
+import { basePath } from "@/lib/publication";
+import { ADR_STATUS_LABELS, parseFrontmatter, type AdrStatus } from "@/lib/records";
+import { PublicationProgress, type PublishedCommit } from "../publication-progress";
+
+const dateFormat = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
 
 export function DocumentViewer({ documents }: { documents: IndexedDocument[] }) {
   const params = useSearchParams();
@@ -16,16 +22,35 @@ export function DocumentViewer({ documents }: { documents: IndexedDocument[] }) 
   return <EditableDocument key={`${document.relativePath}#${document.entryIndex ?? "documento"}`} document={document} />;
 }
 
+const CAREER_TITLE = /^## \d{4}-\d{2}-\d{2} - .+(?:\n|$)/;
+const DOCUMENT_TITLE = /^# .+(?:\n|$)/;
+
+function readableParts(markdown: string) {
+  const { data, body } = parseFrontmatter(markdown.replace(/\r\n?/g, "\n"));
+  const date = typeof data.date === "string" ? data.date : /^## (\d{4}-\d{2}-\d{2}) - /.exec(body)?.[1] ?? null;
+  const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" && data.tags ? [data.tags] : [];
+  const status = typeof data.status === "string" ? data.status.toLowerCase() : null;
+  // The page already shows the title as <h1>, so drop the first heading from the body.
+  const text = body.trimStart().replace(CAREER_TITLE, "").replace(DOCUMENT_TITLE, "");
+  return { date, tags, status, text };
+}
+
+function documentUrl(document: IndexedDocument): string {
+  const params = new URLSearchParams({ path: document.relativePath });
+  if (document.entryIndex !== null) params.set("entry", String(document.entryIndex));
+  return `${basePath}/document/?${params}`;
+}
+
 function EditableDocument({ document }: { document: IndexedDocument }) {
   const [content, setContent] = useState(document.markdown);
   const [draft, setDraft] = useState(document.markdown);
   const [editing, setEditing] = useState(false);
-  const [deleted, setDeleted] = useState(false);
   const [token, setToken] = useState("");
   const [user, setUser] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [commitUrl, setCommitUrl] = useState<string | null>(null);
+  const [published, setPublished] = useState<{ commit: PublishedCommit; deleted: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
+  const parts = readableParts(content);
 
   useEffect(() => {
     const savedToken = sessionStorage.getItem("impactlog.github-token") ?? "";
@@ -40,46 +65,36 @@ function EditableDocument({ document }: { document: IndexedDocument }) {
     if (!token || !user) return;
     startTransition(async () => {
       setError(null);
-      setCommitUrl(null);
       try {
         const commit = await mutateDocument(token, document.relativePath, document.entryIndex, content, replacement);
-        setCommitUrl(commit.url);
-        if (replacement === null) {
-          setDeleted(true);
-        } else {
-          setContent(replacement.trim());
-          setDraft(replacement.trim());
-          setEditing(false);
-        }
+        if (replacement !== null) setContent(replacement.trim());
+        setPublished({ commit, deleted: replacement === null });
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : "No se pudo modificar el documento.");
       }
     });
   }
 
-  if (deleted) return (
-    <section className="success document-result">
-      <strong>Registro eliminado.</strong>
-      <p>La web se actualizará en unos minutos.</p>
-      {commitUrl && <a href={commitUrl} target="_blank" rel="noreferrer">Ver el commit en GitHub</a>}
-      <p><Link href="/">Volver al panel</Link></p>
-    </section>
+  if (published) return (
+    <PublicationProgress
+      token={token}
+      commit={published.commit}
+      title={published.deleted ? "Registro eliminado" : "Cambios guardados"}
+      target={published.deleted ? `${basePath}/` : documentUrl(document)}
+      fallbackLabel={published.deleted ? "Ir al panel" : "Ver el registro"}
+    />
   );
 
   return (
     <article className="document-view">
       <Link href="/" className="back">← Volver al panel</Link>
       <h1>{document.title}</h1>
-      <div className="document-meta"><code>{document.relativePath}</code></div>
+      <div className="document-meta">
+        {parts.date && <time dateTime={parts.date}>{dateFormat.format(new Date(`${parts.date}T00:00:00Z`))}</time>}
+        {parts.status && <span className="kind">{ADR_STATUS_LABELS[parts.status as AdrStatus] ?? parts.status}</span>}
+        {parts.tags.map((tag) => <Link key={tag} href={`/?tag=${encodeURIComponent(tag)}`} className="chip">#{tag}</Link>)}
+      </div>
 
-      <p className="public-warning">Editar o eliminar creará un commit público en tu fork.</p>
-      {!user && <DocumentConnection onConnect={(newToken, login) => {
-        sessionStorage.setItem("impactlog.github-token", newToken);
-        setToken(newToken);
-        setUser(login);
-      }} />}
-
-      {commitUrl && <div className="success" role="status">Cambio guardado. <a href={commitUrl} target="_blank" rel="noreferrer">Ver commit</a>. La web se actualizará en unos minutos.</div>}
       {error && <p className="errors" role="alert">{error}</p>}
 
       {editing ? (
@@ -87,7 +102,7 @@ function EditableDocument({ document }: { document: IndexedDocument }) {
           <span>Contenido Markdown</span>
           <textarea value={draft} rows={24} onChange={(event) => setDraft(event.target.value)} />
         </label>
-      ) : <pre className="markdown">{content}</pre>}
+      ) : <div className="document-body"><Markdown source={parts.text} /></div>}
 
       <div className="actions document-actions">
         {editing ? <>
@@ -100,6 +115,14 @@ function EditableDocument({ document }: { document: IndexedDocument }) {
           }}>{pending ? "Eliminando…" : "Eliminar"}</button>
         </>}
       </div>
+
+      <p className="public-warning">Editar o eliminar creará un commit público en tu fork.</p>
+      {!user && <DocumentConnection onConnect={(newToken, login) => {
+        sessionStorage.setItem("impactlog.github-token", newToken);
+        setToken(newToken);
+        setUser(login);
+      }} />}
+      <p className="muted document-path"><code>{document.relativePath}</code></p>
     </article>
   );
 }

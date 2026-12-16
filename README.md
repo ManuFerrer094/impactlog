@@ -17,7 +17,7 @@ Registro personal de crecimiento profesional basado en Markdown. Permite conserv
 
 El repositorio y la web son públicos en el plan gratuito. No incluyas información confidencial, datos de clientes, credenciales, enlaces internos ni código privado. El token se conserva solo en la pestaña durante la sesión y nunca se incorpora al repositorio.
 
-Cada registro crea un commit en tu fork. Ese commit vuelve a ejecutar el workflow y actualiza la web en unos minutos.
+Cada registro crea un commit en tu fork. Ese commit vuelve a ejecutar el workflow; la aplicación muestra el progreso y vuelve al panel cuando la web ya incluye el cambio (normalmente uno o dos minutos).
 
 ## Desarrollo local
 
@@ -33,4 +33,4 @@ Abre http://127.0.0.1:3000. Para probar el guardado contra GitHub, define `NEXT_
 
 Usa **Sync fork → Update branch** desde GitHub. Tus registros viven en `engineering-growth`; si una actualización toca el mismo archivo, GitHub pedirá resolver el conflicto antes de mezclarla.
 
-La decisión de almacenamiento está documentada en el [ADR 0001](engineering-growth/engineering-practice/adr/0001-use-markdown-files-as-storage.md).
+La decisión de almacenamiento está documentada en el [ADR 0001](docs/adr/0001-use-markdown-files-as-storage.md). Las decisiones sobre el propio proyecto viven en `docs/adr/`, fuera de `engineering-growth`, para que no aparezcan como registros tuyos.
