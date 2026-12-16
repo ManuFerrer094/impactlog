@@ -17,6 +17,12 @@ No existe una base de datos ni un backend. En la web publicada, un token fine-gr
 
 El workflow de Pages vuelve a construir la web después de cada commit. Los registros son públicos: no deben contener información confidencial.
 
+## Editar o eliminar registros
+
+Abre un registro desde el panel y usa **Editar** (modifica el Markdown) o **Eliminar**. Cada cambio crea un commit en el fork con el mismo token. En los ficheros de `career-development/` solo se modifica o elimina la entrada seleccionada, no el fichero completo.
+
+Antes de escribir se comprueba que el contenido en GitHub coincide con el que muestra la web. Si se ha modificado desde el último despliegue, la operación se rechaza para no tocar el registro equivocado: espera a que la web se actualice y vuelve a intentarlo. El historial de Git conserva siempre la versión anterior.
+
 ## Comprobaciones
 
 ```powershell

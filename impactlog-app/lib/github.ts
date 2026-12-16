@@ -1,4 +1,4 @@
-import type { PlannedFile } from "./records";
+import { isValidDate, type PlannedFile } from "./records";
 
 export interface GitHubConfig {
   owner: string;
@@ -37,6 +37,18 @@ function encodeBase64(value: string): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+function decodeBase64(value: string): string {
+  return new TextDecoder().decode(
+    Uint8Array.from(atob(value.replace(/\s/g, "")), (character) => character.charCodeAt(0)),
+  );
+}
+
+function assertRelativeDocumentPath(relativePath: string): void {
+  if (!relativePath.endsWith(".md") || relativePath.split("/").some((part) => !part || part === ".." || part === ".")) {
+    throw new GitHubError("La ruta del documento no es válida.");
+  }
 }
 
 export async function validateGitHubAccess(token: string, config = githubConfig): Promise<string> {
@@ -86,7 +98,7 @@ export async function commitFiles(
         `/repos/${config.owner}/${config.repository}/contents/engineering-growth/${file.relativePath}?ref=${encodeURIComponent(config.branch)}`,
       );
       if (current.encoding !== "base64") throw new GitHubError(`No se pudo leer ${file.relativePath}.`);
-      const decoded = new TextDecoder().decode(Uint8Array.from(atob(current.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+      const decoded = decodeBase64(current.content);
       content = `${decoded.trimEnd()}\n\n${file.content}`;
     }
     const blob = await request<{ sha: string }>(
@@ -126,4 +138,94 @@ export async function commitFiles(
     sha: commit.sha,
     url: `https://github.com/${config.owner}/${config.repository}/commit/${commit.sha}`,
   };
+}
+
+const CAREER_HEADING = /^## (\d{4}-\d{2}-\d{2}) - .+?\s*$/;
+const STALE_DOCUMENT = "El registro ha cambiado en GitHub desde que se generó la web. Espera a que se actualice y vuelve a intentarlo.";
+
+function normalizeMarkdown(value: string): string {
+  return value.replace(/\r\n?/g, "\n").trimEnd();
+}
+
+// Boundaries must match readDocument in dashboard.ts so the edited range is exactly the one displayed.
+function replaceCareerEntry(content: string, entryIndex: number, expected: string, replacement: string | null): string {
+  const lines = normalizeMarkdown(content).split("\n");
+  const starts = lines.flatMap((line, index) => {
+    const match = CAREER_HEADING.exec(line);
+    return match && isValidDate(match[1]) ? [index] : [];
+  });
+  const start = starts[entryIndex];
+  if (start === undefined) throw new GitHubError(STALE_DOCUMENT);
+  const next = lines.findIndex((line, index) => index > start && /^## /.test(line));
+  const end = next < 0 ? lines.length : next;
+  if (lines.slice(start, end).join("\n").trimEnd() !== normalizeMarkdown(expected)) throw new GitHubError(STALE_DOCUMENT);
+  const before = lines.slice(0, start).join("\n").trimEnd();
+  const after = lines.slice(end).join("\n").trim();
+  const parts = [before, replacement?.trim() ?? "", after].filter(Boolean);
+  return `${parts.join("\n\n")}\n`;
+}
+
+export async function mutateDocument(
+  token: string,
+  relativePath: string,
+  entryIndex: number | null,
+  expected: string,
+  replacement: string | null,
+  config = githubConfig,
+): Promise<{ sha: string; url: string }> {
+  assertRelativeDocumentPath(relativePath);
+  if (replacement !== null && !replacement.trim()) throw new GitHubError("El documento no puede quedar vacío.");
+
+  const repositoryPath = `engineering-growth/${relativePath}`;
+  const refPath = `/repos/${config.owner}/${config.repository}/git/ref/heads/${encodeURIComponent(config.branch)}`;
+  const ref = await request<{ object: { sha: string } }>(token, refPath);
+  const baseSha = ref.object.sha;
+  const baseCommit = await request<{ tree: { sha: string } }>(
+    token,
+    `/repos/${config.owner}/${config.repository}/git/commits/${baseSha}`,
+  );
+  const current = await request<{ content: string; encoding: string }>(
+    token,
+    `/repos/${config.owner}/${config.repository}/contents/${repositoryPath}?ref=${encodeURIComponent(config.branch)}`,
+  );
+  if (current.encoding !== "base64") throw new GitHubError(`No se pudo leer ${relativePath}.`);
+
+  const currentContent = decodeBase64(current.content);
+  let nextContent = replacement;
+  if (entryIndex !== null) {
+    nextContent = replaceCareerEntry(currentContent, entryIndex, expected, replacement);
+  } else if (normalizeMarkdown(currentContent) !== normalizeMarkdown(expected)) {
+    throw new GitHubError(STALE_DOCUMENT);
+  }
+
+  let treeEntry: { path: string; mode: "100644"; type: "blob"; sha: string | null };
+  if (nextContent === null) {
+    treeEntry = { path: repositoryPath, mode: "100644", type: "blob", sha: null };
+  } else {
+    const blob = await request<{ sha: string }>(token, `/repos/${config.owner}/${config.repository}/git/blobs`, {
+      method: "POST",
+      body: JSON.stringify({ content: encodeBase64(`${nextContent.trimEnd()}\n`), encoding: "base64" }),
+    });
+    treeEntry = { path: repositoryPath, mode: "100644", type: "blob", sha: blob.sha };
+  }
+
+  const tree = await request<{ sha: string }>(token, `/repos/${config.owner}/${config.repository}/git/trees`, {
+    method: "POST",
+    body: JSON.stringify({ base_tree: baseCommit.tree.sha, tree: [treeEntry] }),
+  });
+  const action = replacement === null ? "Eliminar" : "Editar";
+  const commit = await request<{ sha: string }>(token, `/repos/${config.owner}/${config.repository}/git/commits`, {
+    method: "POST",
+    body: JSON.stringify({ message: `${action} ${relativePath}`, tree: tree.sha, parents: [baseSha] }),
+  });
+  try {
+    await request(token, refPath, { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
+  } catch (error) {
+    throw new GitHubError(
+      error instanceof GitHubError && /fast forward|422/i.test(error.message)
+        ? "El repositorio cambió mientras guardabas. Recarga la página e inténtalo de nuevo."
+        : error instanceof Error ? error.message : "No se pudo actualizar la rama.",
+    );
+  }
+  return { sha: commit.sha, url: `https://github.com/${config.owner}/${config.repository}/commit/${commit.sha}` };
 }

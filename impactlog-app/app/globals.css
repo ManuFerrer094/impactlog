@@ -610,6 +610,30 @@ pre.markdown {
   line-height: 1.6;
 }
 
+.document-editor textarea {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.document-actions {
+  margin-top: 16px;
+}
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.document-result p {
+  margin: 8px 0 0;
+}
+
 /* Informe */
 
 .report-page {
