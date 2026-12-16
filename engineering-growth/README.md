@@ -118,7 +118,7 @@ Create year/month directories only when saving real notes; do not pre-create fut
 
 ## Weekly capture app
 
-The local Next.js app in [impactlog-app](../impactlog-app/README.md) offers a dashboard of these records and a weekly "Nuevo registro" form. It reads the section headings from `templates/` and the career record formats, previews the Markdown, and saves each document to the folders and naming conventions described here. Editing a template changes the form on the next page load. Using the app is optional; files can always be created by hand.
+The Next.js app in [impactlog-app](../impactlog-app/README.md) offers a dashboard of these records and a "Nuevo registro" form. The form asks only for a type, date, title, Markdown description, and optional tags, and saves the record to the folders and naming conventions described here (knowledge notes from the app go directly under `technical-knowledge/`). The templates remain a guide for writing a fuller description or for creating files by hand; the app does not read them. Using the app is optional; files can always be created by hand.
 
 ## Keep it useful, not bureaucratic
 

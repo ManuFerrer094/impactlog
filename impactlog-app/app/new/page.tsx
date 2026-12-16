@@ -7,7 +7,7 @@ export default async function NewRecordPage() {
   try {
     snapshot = await loadWorkspace();
   } catch (error) {
-    const message = error instanceof WorkspaceError ? error.message : "No se pudieron leer las plantillas de ImpactLog.";
+    const message = error instanceof WorkspaceError ? error.message : "No se pudieron leer los registros de ImpactLog.";
     return <p className="errors" role="alert">{message}</p>;
   }
   return (

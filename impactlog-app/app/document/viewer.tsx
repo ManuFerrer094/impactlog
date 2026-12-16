@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { IndexedDocument } from "@/lib/dashboard";
 import { githubConfig, GitHubError, mutateDocument, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
-import { Markdown } from "@/lib/markdown";
+import { Markdown, readableDocument } from "@/lib/markdown";
 import { basePath } from "@/lib/publication";
-import { ADR_STATUS_LABELS, parseFrontmatter, type AdrStatus } from "@/lib/records";
+import { ADR_STATUS_LABELS, type AdrStatus } from "@/lib/records";
 import { PublicationProgress, type PublishedCommit } from "../publication-progress";
 
 const dateFormat = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
@@ -20,19 +20,6 @@ export function DocumentViewer({ documents }: { documents: IndexedDocument[] }) 
   const document = documents.find((item) => item.relativePath === path && item.entryIndex === entryIndex);
   if (!document) return <p className="errors">No se ha encontrado el documento solicitado.</p>;
   return <EditableDocument key={`${document.relativePath}#${document.entryIndex ?? "documento"}`} document={document} />;
-}
-
-const CAREER_TITLE = /^## \d{4}-\d{2}-\d{2} - .+(?:\n|$)/;
-const DOCUMENT_TITLE = /^# .+(?:\n|$)/;
-
-function readableParts(markdown: string) {
-  const { data, body } = parseFrontmatter(markdown.replace(/\r\n?/g, "\n"));
-  const date = typeof data.date === "string" ? data.date : /^## (\d{4}-\d{2}-\d{2}) - /.exec(body)?.[1] ?? null;
-  const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" && data.tags ? [data.tags] : [];
-  const status = typeof data.status === "string" ? data.status.toLowerCase() : null;
-  // The page already shows the title as <h1>, so drop the first heading from the body.
-  const text = body.trimStart().replace(CAREER_TITLE, "").replace(DOCUMENT_TITLE, "");
-  return { date, tags, status, text };
 }
 
 function documentUrl(document: IndexedDocument): string {
@@ -50,7 +37,7 @@ function EditableDocument({ document }: { document: IndexedDocument }) {
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<{ commit: PublishedCommit; deleted: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
-  const parts = readableParts(content);
+  const parts = readableDocument(content);
 
   useEffect(() => {
     const savedToken = sessionStorage.getItem("impactlog.github-token") ?? "";

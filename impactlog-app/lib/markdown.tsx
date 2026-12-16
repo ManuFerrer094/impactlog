@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { parseFrontmatter } from "./records";
 
 // Small CommonMark/GFM subset renderer. It builds React elements (never raw HTML), so record content cannot inject markup or scripts.
 
@@ -249,4 +250,17 @@ function renderBlocks(blocks: Block[], key = "b"): ReactNode[] {
 
 export function Markdown({ source }: { source: string }) {
   return <div className="markdown-body">{renderBlocks(parseBlocks(source))}</div>;
+}
+
+const CAREER_TITLE = /^## \d{4}-\d{2}-\d{2} - .+(?:\n|$)/;
+const DOCUMENT_TITLE = /^# .+(?:\n|$)/;
+
+/** Splits a stored record into metadata and the body to display; the title heading is dropped because pages render it separately. */
+export function readableDocument(markdown: string) {
+  const { data, body } = parseFrontmatter(markdown.replace(/\r\n?/g, "\n"));
+  const date = typeof data.date === "string" ? data.date : /^## (\d{4}-\d{2}-\d{2}) - /.exec(body)?.[1] ?? null;
+  const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" && data.tags ? [data.tags] : [];
+  const status = typeof data.status === "string" ? data.status.toLowerCase() : null;
+  const text = body.trimStart().replace(CAREER_TITLE, "").replace(DOCUMENT_TITLE, "");
+  return { date, tags, status, text };
 }

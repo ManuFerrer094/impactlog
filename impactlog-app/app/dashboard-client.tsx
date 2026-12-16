@@ -66,15 +66,7 @@ export function DashboardClient({ entries, today }: { entries: Entry[]; today: s
           />
         </section>
         <section className="panel">
-          <h2>ADR por estado</h2>
-          {metrics.adrStatuses.length ? <Bars items={metrics.adrStatuses} /> : <p className="muted">Sin ADR todavía.</p>}
-          <h2 className="spaced">Conocimiento por tema</h2>
-          {metrics.knowledgeTopics.length ? (
-            <Bars items={metrics.knowledgeTopics} />
-          ) : (
-            <p className="muted">Sin notas de conocimiento todavía.</p>
-          )}
-          <h2 className="spaced">Etiquetas más usadas</h2>
+          <h2>Etiquetas más usadas</h2>
           {metrics.tags.length ? (
             <nav className="filters" aria-label="Filtrar por etiqueta">
               {metrics.tags.map(([name, count]) => (

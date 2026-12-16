@@ -1,62 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { commitFiles, githubConfig, GitHubError, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
+import { Markdown } from "@/lib/markdown";
 import { basePath } from "@/lib/publication";
-import { PublicationProgress, type PublishedCommit } from "./publication-progress";
 import {
-  ADR_STATUSES,
-  ADR_STATUS_LABELS,
   DOCUMENT_KINDS,
   isInLastWeekOfMonth,
   KIND_META,
+  LIMITS,
   planRecord,
-  type AdrStatus,
-  type DocumentDraft,
   type DocumentKind,
-  type PlannedFile,
   type RecordDraft,
-  type SaveResult,
   type WorkspaceSnapshot,
 } from "@/lib/records";
-
-function hasContent(draft: RecordDraft | null): boolean {
-  return Boolean(
-    draft?.documents.some(
-      (document) => document.title.trim() || Object.values(document.sections).some((body) => body.trim()),
-    ),
-  );
-}
-
-function initialDraft(snapshot: WorkspaceSnapshot): RecordDraft {
-  return {
-    date: snapshot.today,
-    documents: [
-      {
-        id: "document-0",
-        kind: "journal",
-        title: "",
-        status: "proposed",
-        topic: snapshot.topics[0] ?? "",
-        tags: "",
-        sections: {},
-      },
-    ],
-  };
-}
+import { PublicationProgress, type PublishedCommit } from "./publication-progress";
 
 export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
-  const [draft, setDraft] = useState<RecordDraft | null>(() => initialDraft(snapshot));
+  const [draft, setDraft] = useState<RecordDraft>({ date: snapshot.today, kind: "journal", title: "", description: "", tags: "" });
   const [privacyConfirmed, setPrivacyConfirmed] = useState(false);
-  const [result, setResult] = useState<SaveResult | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const [token, setToken] = useState("");
   const [githubUser, setGitHubUser] = useState<string | null>(null);
   const [published, setPublished] = useState<PublishedCommit | null>(null);
-  const nextId = useRef(1);
 
-  const plan = useMemo(() => (draft ? planRecord(draft, snapshot) : null), [draft, snapshot]);
-  const isDirty = hasContent(draft);
+  const plan = useMemo(() => planRecord(draft, snapshot), [draft, snapshot]);
+  const meta = KIND_META[draft.kind];
+  const isDirty = !published && Boolean(draft.title.trim() || draft.description.trim());
 
   useEffect(() => {
     const savedToken = sessionStorage.getItem("impactlog.github-token") ?? "";
@@ -75,71 +48,20 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
 
-  function createDocument(kind: DocumentKind): DocumentDraft {
-    const id = `document-${nextId.current}`;
-    nextId.current += 1;
-    return {
-      id,
-      kind,
-      title: "",
-      status: "proposed",
-      topic: snapshot.topics[0] ?? "",
-      tags: "",
-      sections: {},
-    };
-  }
-
-  function discardRecord() {
-    if (isDirty && !window.confirm("¿Descartar este registro? Se perderá lo que has escrito.")) return;
-    setResult(null);
-    setPrivacyConfirmed(false);
-    setDraft(initialDraft(snapshot));
-  }
-
-  function updateDocument(id: string, changes: Partial<DocumentDraft>) {
-    setDraft((current) =>
-      current && {
-        ...current,
-        documents: current.documents.map((document) =>
-          document.id === id ? { ...document, ...changes } : document,
-        ),
-      },
-    );
-  }
-
-  function updateSection(id: string, heading: string, body: string) {
-    setDraft((current) =>
-      current && {
-        ...current,
-        documents: current.documents.map((document) =>
-          document.id === id
-            ? { ...document, sections: { ...document.sections, [heading]: body } }
-            : document,
-        ),
-      },
-    );
-  }
-
-  function addDocument(kind: DocumentKind) {
-    setDraft((current) => current && { ...current, documents: [...current.documents, createDocument(kind)] });
-  }
-
-  function removeDocument(id: string) {
-    setDraft(
-      (current) =>
-        current && { ...current, documents: current.documents.filter((document) => document.id !== id) },
-    );
+  function update(changes: Partial<RecordDraft>) {
+    setDraft((current) => ({ ...current, ...changes }));
   }
 
   function save() {
-    if (!draft || !token || !plan) return;
-    const files = plan.files;
+    setShowErrors(true);
+    const file = plan.file;
+    if (!file || !token || !privacyConfirmed) return;
     startSaving(async () => {
+      setSaveError(null);
       try {
-        setPublished(await commitFiles(token, files));
-        setDraft(null);
+        setPublished(await commitFiles(token, [file]));
       } catch (error) {
-        setResult({ ok: false, errors: [error instanceof Error ? error.message : "No se pudo guardar el registro."] });
+        setSaveError(error instanceof Error ? error.message : "No se pudo guardar el registro.");
       }
     });
   }
@@ -155,35 +77,15 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
       />
     );
   }
-  if (!draft || !plan) return null;
-
-  const filesByDocument = new Map<string, PlannedFile>(plan.files.map((file) => [file.documentId, file]));
-  const hasMonthlyReview = draft.documents.some((document) => document.kind === "monthlyReview");
-  const canSave = plan.errors.length === 0 && privacyConfirmed && Boolean(githubUser) && !isSaving;
 
   return (
     <form
       className="record"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSave) save();
+        save();
       }}
     >
-      <div className="record-header">
-        <label className="field date-field">
-          <span>Fecha del registro</span>
-          <input
-            type="date"
-            value={draft.date}
-            required
-            onChange={(event) => setDraft({ ...draft, date: event.target.value })}
-          />
-        </label>
-        {isInLastWeekOfMonth(draft.date) && !hasMonthlyReview && (
-          <p className="notice">Es la última semana del mes: considera añadir una revisión mensual.</p>
-        )}
-      </div>
-
       <GitHubConnection
         key={githubUser ?? `desconectado-${token}`}
         token={token}
@@ -200,175 +102,88 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
         }}
       />
 
-      {draft.documents.map((document) => (
-        <DocumentCard
-          key={document.id}
-          document={document}
-          snapshot={snapshot}
-          plannedFile={filesByDocument.get(document.id)}
-          onChange={(changes) => updateDocument(document.id, changes)}
-          onSectionChange={(heading, body) => updateSection(document.id, heading, body)}
-          onRemove={() => removeDocument(document.id)}
-        />
-      ))}
+      <fieldset className="document">
+        <div className="record-header">
+          <label className="field">
+            <span>Tipo</span>
+            <select value={draft.kind} onChange={(event) => update({ kind: event.target.value as DocumentKind })}>
+              {DOCUMENT_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_META[kind].label}</option>)}
+            </select>
+          </label>
+          <label className="field date-field">
+            <span>Fecha</span>
+            <input type="date" value={draft.date} required onChange={(event) => update({ date: event.target.value })} />
+          </label>
+        </div>
+        <p className="muted kind-hint">{meta.hint}</p>
+        {isInLastWeekOfMonth(draft.date) && draft.kind !== "monthlyReview" && (
+          <p className="notice">Es la última semana del mes: considera hacer también una revisión mensual.</p>
+        )}
 
-      <fieldset className="add-documents">
-        <legend>Añadir al registro</legend>
-        {DOCUMENT_KINDS.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            disabled={KIND_META[kind].singleton && draft.documents.some((document) => document.kind === kind)}
-            onClick={() => addDocument(kind)}
-          >
-            + {KIND_META[kind].label}
-          </button>
-        ))}
+        <label className="field">
+          <span>Título</span>
+          <input
+            value={draft.title}
+            maxLength={LIMITS.title}
+            placeholder="Resumen en una frase"
+            onChange={(event) => update({ title: event.target.value })}
+          />
+        </label>
+
+        <div className="field">
+          <div className="description-header">
+            <span>Descripción</span>
+            <button type="button" className="link-button" onClick={() => setPreview((value) => !value)}>
+              {preview ? "Editar" : "Vista previa"}
+            </button>
+          </div>
+          {preview ? (
+            <div className="description-preview">
+              {draft.description.trim() ? <Markdown source={draft.description} /> : <p className="muted">Nada que mostrar todavía.</p>}
+            </div>
+          ) : (
+            <>
+              <textarea
+                aria-label="Descripción"
+                rows={12}
+                value={draft.description}
+                placeholder="Qué pasó, qué hiciste y qué resultado o aprendizaje te llevas."
+                onChange={(event) => update({ description: event.target.value })}
+              />
+              <small>Puedes usar Markdown: **negrita**, listas con «-», enlaces…</small>
+            </>
+          )}
+        </div>
+
+        {meta.frontmatterType && (
+          <label className="field">
+            <span>Etiquetas</span>
+            <small>Opcionales y separadas por comas (por ejemplo: angular, nx, rendimiento).</small>
+            <input value={draft.tags} maxLength={LIMITS.tagsInput} onChange={(event) => update({ tags: event.target.value })} />
+          </label>
+        )}
       </fieldset>
 
-      <section className="preview" aria-live="polite">
-        <h2>Vista previa</h2>
-        {plan.errors.length > 0 && (
-          <ul className="errors">
-            {plan.errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
-        {plan.files.map((file) => (
-          <details key={file.documentId}>
-            <summary>
-              <span className={`badge ${file.mode}`}>{file.mode === "create" ? "Crear" : "Añadir"}</span>
-              <code>{file.relativePath}</code>
-            </summary>
-            <pre>{file.content}</pre>
-          </details>
-        ))}
-      </section>
-
-      {result && !result.ok && (
+      {showErrors && plan.errors.length > 0 && (
         <ul className="errors" role="alert">
-          {result.errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
+          {plan.errors.map((error) => <li key={error}>{error}</li>)}
         </ul>
       )}
+      {saveError && <p className="errors" role="alert">{saveError}</p>}
 
       <label className="privacy">
-        <input
-          type="checkbox"
-          checked={privacyConfirmed}
-          onChange={(event) => setPrivacyConfirmed(event.target.checked)}
-        />
+        <input type="checkbox" checked={privacyConfirmed} onChange={(event) => setPrivacyConfirmed(event.target.checked)} />
         Entiendo que este registro se publicará en un repositorio y una web accesibles para cualquiera. Confirmo que
         está anonimizado y no contiene información confidencial, credenciales, código privado, datos de clientes ni
         detalles internos de la empresa.
       </label>
 
       <div className="actions">
-        <button type="button" onClick={discardRecord} disabled={isSaving}>
-          Descartar
-        </button>
-        <button type="submit" className="primary" disabled={!canSave}>
+        <button type="submit" className="primary" disabled={!githubUser || !privacyConfirmed || isSaving}>
           {isSaving ? "Guardando…" : "Guardar registro"}
         </button>
       </div>
     </form>
-  );
-}
-
-interface DocumentCardProps {
-  document: DocumentDraft;
-  snapshot: WorkspaceSnapshot;
-  plannedFile: PlannedFile | undefined;
-  onChange: (changes: Partial<DocumentDraft>) => void;
-  onSectionChange: (heading: string, body: string) => void;
-  onRemove: () => void;
-}
-
-function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChange, onRemove }: DocumentCardProps) {
-  const meta = KIND_META[document.kind];
-  const fieldId = (name: string) => `${document.id}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-
-  return (
-    <fieldset className="document">
-      <legend>{meta.label}</legend>
-      <div className="document-header">
-        <code className="destination">{plannedFile?.relativePath ?? meta.destination}</code>
-        <button type="button" className="link" onClick={onRemove}>
-          Quitar
-        </button>
-      </div>
-
-      {meta.requiresTitle && (
-        <label className="field" htmlFor={fieldId("title")}>
-          <span>Título</span>
-          <input
-            id={fieldId("title")}
-            value={document.title}
-            maxLength={120}
-            placeholder="Título descriptivo"
-            onChange={(event) => onChange({ title: event.target.value })}
-          />
-        </label>
-      )}
-
-      {document.kind === "adr" && (
-        <label className="field" htmlFor={fieldId("status")}>
-          <span>Estado</span>
-          <select
-            id={fieldId("status")}
-            value={document.status}
-            onChange={(event) => onChange({ status: event.target.value as AdrStatus })}
-          >
-            {ADR_STATUSES.map((status) => (
-              <option key={status} value={status}>{ADR_STATUS_LABELS[status]}</option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {document.kind === "knowledge" && (
-        <label className="field" htmlFor={fieldId("topic")}>
-          <span>Tema</span>
-          <select
-            id={fieldId("topic")}
-            value={document.topic}
-            onChange={(event) => onChange({ topic: event.target.value })}
-          >
-            {snapshot.topics.map((topic) => (
-              <option key={topic}>{topic}</option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {meta.frontmatterType && (
-        <label className="field" htmlFor={fieldId("tags")}>
-          <span>Etiquetas</span>
-          <small>Opcionales y separadas por comas (por ejemplo: angular, nx, rendimiento).</small>
-          <input
-            id={fieldId("tags")}
-            value={document.tags}
-            maxLength={300}
-            onChange={(event) => onChange({ tags: event.target.value })}
-          />
-        </label>
-      )}
-
-      {snapshot.sections[document.kind].map((section) => (
-        <label key={section.heading} className="field" htmlFor={fieldId(section.heading)}>
-          <span>{section.heading}</span>
-          <small>{section.hint}</small>
-          <textarea
-            id={fieldId(section.heading)}
-            rows={document.kind === "knowledge" ? 8 : 3}
-            value={document.sections[section.heading] ?? ""}
-            onChange={(event) => onSectionChange(section.heading, event.target.value)}
-          />
-        </label>
-      ))}
-    </fieldset>
   );
 }
 

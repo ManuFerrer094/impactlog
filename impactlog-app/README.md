@@ -9,7 +9,9 @@ npm install
 npm run dev
 ```
 
-Abre http://127.0.0.1:3000. La aplicación lee las plantillas y registros durante el build. El despliegue de GitHub Pages configura automáticamente el propietario, repositorio, rama y `basePath`.
+Abre http://127.0.0.1:3000. La aplicación lee los registros durante el build. El despliegue de GitHub Pages configura automáticamente el propietario, repositorio, rama y `basePath`.
+
+Cada registro tiene tipo, fecha, título, descripción en Markdown y etiquetas opcionales. El informe muestra el contenido completo de cada registro, de modo que sirve también impreso o en PDF.
 
 ## Almacenamiento publicado
 

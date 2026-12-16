@@ -125,7 +125,7 @@ function adrEntry(file: MarkdownFile): Entry {
 
 function knowledgeEntry(file: MarkdownFile): Entry {
   const segments = file.relativePath.split("/");
-  const topic = segments.length > 2 ? segments[1] : "general";
+  const topic = segments.length > 2 ? segments[1] : null;
   return {
     ...baseEntry(file, "knowledge", humanize(file.name.replace(/\.md$/, "")), null),
     detail: topic,

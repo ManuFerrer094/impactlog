@@ -28,8 +28,6 @@ export interface Metrics {
   lastEntryDate: string | null;
   daysSinceLast: number | null;
   byKind: Record<DocumentKind, number>;
-  adrStatuses: [string, number][];
-  knowledgeTopics: [string, number][];
   tags: [string, number][];
   activity: WeekActivity[];
 }
@@ -72,8 +70,6 @@ function sortedCounts(map: Map<string, number>): [string, number][] {
 export function computeMetrics(entries: Entry[], today: string, activityWeeks = 26): Metrics {
   const byKind = Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, 0])) as Record<DocumentKind, number>;
   const weekCounts = new Map<string, number>();
-  const adrStatuses = new Map<string, number>();
-  const knowledgeTopics = new Map<string, number>();
   const tags = new Map<string, number>();
   const currentMonth = today.slice(0, 7);
   let thisMonth = 0;
@@ -84,8 +80,6 @@ export function computeMetrics(entries: Entry[], today: string, activityWeeks = 
     increment(weekCounts, weekStart(entry.date));
     if (entry.date.startsWith(currentMonth)) thisMonth += 1;
     if (entry.date <= today && (!lastEntryDate || entry.date > lastEntryDate)) lastEntryDate = entry.date;
-    if (entry.kind === "adr") increment(adrStatuses, entry.group ?? "Desconocido");
-    if (entry.kind === "knowledge") increment(knowledgeTopics, entry.group ?? "general");
     for (const tag of entry.tags) increment(tags, tag);
   }
 
@@ -117,8 +111,6 @@ export function computeMetrics(entries: Entry[], today: string, activityWeeks = 
     lastEntryDate,
     daysSinceLast: lastEntryDate ? daysBetween(lastEntryDate, today) : null,
     byKind,
-    adrStatuses: sortedCounts(adrStatuses),
-    knowledgeTopics: sortedCounts(knowledgeTopics),
     tags: sortedCounts(tags).slice(0, 10),
     activity,
   };

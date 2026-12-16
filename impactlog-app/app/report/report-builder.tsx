@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Markdown, readableDocument } from "@/lib/markdown";
 import { KIND_META } from "@/lib/records";
 import type { Entry } from "@/lib/metrics";
+
+export type ReportEntry = Entry & { markdown: string };
 
 const dateFormat = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
 const GROUPS = [
@@ -27,7 +30,7 @@ function startForPreset(preset: string, end: string): string {
   return iso(date);
 }
 
-export function ReportBuilder({ entries }: { entries: Entry[] }) {
+export function ReportBuilder({ entries }: { entries: ReportEntry[] }) {
   const maxDate = entries[0]?.date ?? iso(new Date());
   const [end, setEnd] = useState(maxDate);
   const [start, setStart] = useState(startForPreset("quarter", maxDate));
@@ -58,7 +61,12 @@ export function ReportBuilder({ entries }: { entries: Entry[] }) {
         {GROUPS.map((group) => {
           const items = visible.filter((entry) => (group.kinds as readonly string[]).includes(entry.kind));
           if (!items.length) return null;
-          return <section key={group.title}><h2>{group.title}</h2><ul className="evidence-list">{items.map((entry) => <li key={entry.id}><span><strong>{entry.title}</strong><small>{KIND_META[entry.kind].label} · {entry.date}{entry.detail ? ` · ${entry.detail}` : ""}</small></span><a href={`../document/?${new URLSearchParams({ path: entry.relativePath, ...(entry.entryIndex === null ? {} : { entry: String(entry.entryIndex) }) })}`}>Ver evidencia</a></li>)}</ul></section>;
+          return <section key={group.title}><h2>{group.title}</h2><ul className="evidence-list">{items.map((entry) => (
+            <li key={entry.id}>
+              <div className="evidence-header"><strong>{entry.title}</strong><small>{KIND_META[entry.kind].label} · {displayDate(entry.date)}{entry.detail ? ` · ${entry.detail}` : ""}</small></div>
+              <Markdown source={readableDocument(entry.markdown).text} />
+            </li>
+          ))}</ul></section>;
         })}
         <section><h2>Áreas trabajadas</h2>{tags.length ? <p>{tags.map((tag) => `#${tag}`).join(" · ")}</p> : <p>No hay etiquetas en las evidencias del periodo.</p>}</section>
         <footer>Generado el {dateFormat.format(new Date())} a partir de evidencias versionadas en ImpactLog.</footer>
