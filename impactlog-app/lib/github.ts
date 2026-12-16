@@ -148,7 +148,7 @@ export async function commitFiles(
     },
   );
   try {
-    await request(token, refPath, { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
+    await request(token, refPath.replace("/git/ref/", "/git/refs/"), { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
   } catch (error) {
     throw new GitHubError(
       error instanceof GitHubError && /fast forward|422/i.test(error.message)
@@ -241,7 +241,7 @@ export async function mutateDocument(
     body: JSON.stringify({ message: `${action} ${relativePath}`, tree: tree.sha, parents: [baseSha] }),
   });
   try {
-    await request(token, refPath, { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
+    await request(token, refPath.replace("/git/ref/", "/git/refs/"), { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
   } catch (error) {
     throw new GitHubError(
       error instanceof GitHubError && /fast forward|422/i.test(error.message)
