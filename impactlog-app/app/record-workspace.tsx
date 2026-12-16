@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
-import { saveRecord } from "./actions";
+import { commitFiles, githubConfig, GitHubError, validateGitHubAccess } from "@/lib/github";
 import {
   ADR_STATUSES,
+  ADR_STATUS_LABELS,
   DOCUMENT_KINDS,
   isInLastWeekOfMonth,
   KIND_META,
@@ -34,7 +35,7 @@ function initialDraft(snapshot: WorkspaceSnapshot): RecordDraft {
         id: "document-0",
         kind: "journal",
         title: "",
-        status: "Proposed",
+        status: "proposed",
         topic: snapshot.topics[0] ?? "",
         tags: "",
         sections: {},
@@ -48,6 +49,9 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
   const [privacyConfirmed, setPrivacyConfirmed] = useState(false);
   const [result, setResult] = useState<SaveResult | null>(null);
   const [isSaving, startSaving] = useTransition();
+  const [token, setToken] = useState("");
+  const [githubUser, setGitHubUser] = useState<string | null>(null);
+  const [commitUrl, setCommitUrl] = useState<string | null>(null);
   const nextId = useRef(1);
   const snapshotRef = useRef(snapshot);
   const resetOnHide = useRef(false);
@@ -57,6 +61,13 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
 
   useEffect(() => {
     snapshotRef.current = snapshot;
+    const savedToken = sessionStorage.getItem("impactlog.github-token") ?? "";
+    if (savedToken) {
+      validateGitHubAccess(savedToken).then((user) => {
+        setToken(savedToken);
+        setGitHubUser(user);
+      }).catch(() => sessionStorage.removeItem("impactlog.github-token"));
+    }
   }, [snapshot]);
 
   // Next.js keeps visited pages mounted but hidden; start fresh after a saved record.
@@ -84,7 +95,7 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
       id,
       kind,
       title: "",
-      status: "Proposed",
+      status: "proposed",
       topic: snapshot.topics[0] ?? "",
       tags: "",
       sections: {},
@@ -141,13 +152,18 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
   }
 
   function save() {
-    if (!draft) return;
+    if (!draft || !token || !plan) return;
+    const files = plan.files;
     startSaving(async () => {
-      const response = await saveRecord({ ...draft, privacyConfirmed });
-      setResult(response);
-      if (response.ok) {
+      try {
+        const commit = await commitFiles(token, files);
+        const response: SaveResult = { ok: true, files: files.map(({ relativePath, mode }) => ({ relativePath, mode })) };
+        setResult(response);
+        setCommitUrl(commit.url);
         resetOnHide.current = true;
         setDraft(null);
+      } catch (error) {
+        setResult({ ok: false, errors: [error instanceof Error ? error.message : "No se pudo guardar el registro."] });
       }
     });
   }
@@ -155,7 +171,7 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
   if (!draft || !plan) {
     return (
       <section className="start">
-        {result?.ok && <SavedFiles files={result.files} />}
+        {result?.ok && <SavedFiles files={result.files} commitUrl={commitUrl} />}
         <div className="actions start-actions">
           <button type="button" onClick={startRecord}>
             Otro registro
@@ -170,7 +186,7 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
 
   const filesByDocument = new Map<string, PlannedFile>(plan.files.map((file) => [file.documentId, file]));
   const hasMonthlyReview = draft.documents.some((document) => document.kind === "monthlyReview");
-  const canSave = plan.errors.length === 0 && privacyConfirmed && !isSaving;
+  const canSave = plan.errors.length === 0 && privacyConfirmed && Boolean(githubUser) && !isSaving;
 
   return (
     <form
@@ -194,6 +210,22 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
           <p className="notice">Es la última semana del mes: considera añadir una revisión mensual.</p>
         )}
       </div>
+
+      <GitHubConnection
+        key={githubUser ?? `desconectado-${token}`}
+        token={token}
+        user={githubUser}
+        onConnect={(newToken, user) => {
+          sessionStorage.setItem("impactlog.github-token", newToken);
+          setToken(newToken);
+          setGitHubUser(user);
+        }}
+        onDisconnect={() => {
+          sessionStorage.removeItem("impactlog.github-token");
+          setToken("");
+          setGitHubUser(null);
+        }}
+      />
 
       {draft.documents.map((document) => (
         <DocumentCard
@@ -255,8 +287,9 @@ export function RecordWorkspace({ snapshot }: { snapshot: WorkspaceSnapshot }) {
           checked={privacyConfirmed}
           onChange={(event) => setPrivacyConfirmed(event.target.checked)}
         />
-        Confirmo que el registro está generalizado y no contiene información confidencial, código privado, datos
-        de clientes ni detalles internos de la empresa.
+        Entiendo que este registro se publicará en un repositorio y una web accesibles para cualquiera. Confirmo que
+        está anonimizado y no contiene información confidencial, credenciales, código privado, datos de clientes ni
+        detalles internos de la empresa.
       </label>
 
       <div className="actions">
@@ -296,12 +329,12 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
 
       {meta.requiresTitle && (
         <label className="field" htmlFor={fieldId("title")}>
-          <span>Title</span>
+          <span>Título</span>
           <input
             id={fieldId("title")}
             value={document.title}
             maxLength={120}
-            placeholder="Descriptive title in English"
+            placeholder="Título descriptivo"
             onChange={(event) => onChange({ title: event.target.value })}
           />
         </label>
@@ -309,14 +342,14 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
 
       {document.kind === "adr" && (
         <label className="field" htmlFor={fieldId("status")}>
-          <span>Status</span>
+          <span>Estado</span>
           <select
             id={fieldId("status")}
             value={document.status}
             onChange={(event) => onChange({ status: event.target.value as AdrStatus })}
           >
             {ADR_STATUSES.map((status) => (
-              <option key={status}>{status}</option>
+              <option key={status} value={status}>{ADR_STATUS_LABELS[status]}</option>
             ))}
           </select>
         </label>
@@ -324,7 +357,7 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
 
       {document.kind === "knowledge" && (
         <label className="field" htmlFor={fieldId("topic")}>
-          <span>Topic</span>
+          <span>Tema</span>
           <select
             id={fieldId("topic")}
             value={document.topic}
@@ -339,8 +372,8 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
 
       {meta.frontmatterType && (
         <label className="field" htmlFor={fieldId("tags")}>
-          <span>Tags</span>
-          <small>Optional, comma-separated (for example: angular, nx, performance).</small>
+          <span>Etiquetas</span>
+          <small>Opcionales y separadas por comas (por ejemplo: angular, nx, rendimiento).</small>
           <input
             id={fieldId("tags")}
             value={document.tags}
@@ -366,20 +399,51 @@ function DocumentCard({ document, snapshot, plannedFile, onChange, onSectionChan
   );
 }
 
-function SavedFiles({ files }: { files: { relativePath: string; mode: "create" | "append" }[] }) {
+function SavedFiles({ files, commitUrl }: { files: { relativePath: string; mode: "create" | "append" }[]; commitUrl: string | null }) {
   return (
     <div className="success" role="status">
       <strong>Registro guardado.</strong>
+      {commitUrl && <p><a href={commitUrl} target="_blank" rel="noreferrer">Ver el commit en GitHub</a>. La web se actualizará en unos minutos.</p>}
       <ul>
         {files.map((file, index) => (
           <li key={`${file.relativePath}-${index}`}>
             <span className={`badge ${file.mode}`}>{file.mode === "create" ? "Creado" : "Añadido"}</span>
-            <Link href={`/document?${new URLSearchParams({ path: file.relativePath })}`}>
-              <code>{file.relativePath}</code>
-            </Link>
+            <code>{file.relativePath}</code>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function GitHubConnection({ token, user, onConnect, onDisconnect }: {
+  token: string;
+  user: string | null;
+  onConnect: (token: string, user: string) => void;
+  onDisconnect: () => void;
+}) {
+  const [draftToken, setDraftToken] = useState(token);
+  const [error, setError] = useState<string | null>(null);
+  const [checking, startChecking] = useTransition();
+  if (user) return (
+    <section className="github-connection success">
+      <span>Conectado a GitHub como <strong>{user}</strong>.</span>
+      <button type="button" onClick={onDisconnect}>Desconectar</button>
+    </section>
+  );
+  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=ImpactLog&description=Escritura%20desde%20ImpactLog`;
+  return (
+    <section className="github-connection panel">
+      <h2>Conectar el fork</h2>
+      <p className="muted">Crea un token de acceso de alcance fino limitado a <strong>{githubConfig.owner}/{githubConfig.repository}</strong>, con permiso <strong>Contents: Read and write</strong>. Solo se conservará durante esta sesión.</p>
+      <p><a href={tokenUrl} target="_blank" rel="noreferrer">Crear token en GitHub</a></p>
+      <label className="field"><span>Token</span><input type="password" autoComplete="off" value={draftToken} onChange={(event) => setDraftToken(event.target.value)} /></label>
+      {error && <p className="errors" role="alert">{error}</p>}
+      <button type="button" disabled={!draftToken || checking} onClick={() => startChecking(async () => {
+        setError(null);
+        try { onConnect(draftToken.trim(), await validateGitHubAccess(draftToken.trim())); }
+        catch (reason) { setError(reason instanceof GitHubError ? reason.message : "No se pudo validar el token."); }
+      })}>{checking ? "Comprobando…" : "Conectar"}</button>
+    </section>
   );
 }

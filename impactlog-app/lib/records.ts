@@ -12,7 +12,14 @@ export const DOCUMENT_KINDS = [
 
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-export const ADR_STATUSES = ["Proposed", "Accepted", "Rejected", "Superseded"] as const;
+export const ADR_STATUSES = ["proposed", "accepted", "rejected", "superseded"] as const;
+
+export const ADR_STATUS_LABELS: Record<AdrStatus, string> = {
+  proposed: "Propuesto",
+  accepted: "Aceptado",
+  rejected: "Rechazado",
+  superseded: "Sustituido",
+};
 
 export type AdrStatus = (typeof ADR_STATUSES)[number];
 
@@ -79,14 +86,14 @@ interface KindMeta {
 
 export const KIND_META: Record<DocumentKind, KindMeta> = {
   journal: {
-    label: "Journal entry",
+    label: "Entrada de diario",
     destination: "journal/YYYY/MM/",
     requiresTitle: true,
     singleton: false,
     frontmatterType: "journal",
   },
   monthlyReview: {
-    label: "Monthly review",
+    label: "Revisión mensual",
     destination: "journal/YYYY/MM/",
     requiresTitle: false,
     singleton: true,
@@ -100,42 +107,42 @@ export const KIND_META: Record<DocumentKind, KindMeta> = {
     frontmatterType: "adr",
   },
   investigation: {
-    label: "Technical investigation",
+    label: "Investigación técnica",
     destination: "engineering-practice/investigations/",
     requiresTitle: true,
     singleton: false,
     frontmatterType: "investigation",
   },
   aiExperiment: {
-    label: "AI experiment",
+    label: "Experimento con IA",
     destination: "engineering-practice/ai-experiments/",
     requiresTitle: true,
     singleton: false,
     frontmatterType: "ai-experiment",
   },
   knowledge: {
-    label: "Knowledge note",
+    label: "Nota de conocimiento",
     destination: "technical-knowledge/<topic>/",
     requiresTitle: true,
     singleton: false,
     frontmatterType: "knowledge",
   },
   contribution: {
-    label: "Technical contribution",
+    label: "Contribución técnica",
     destination: "career-development/technical-contributions.md",
     requiresTitle: true,
     singleton: false,
     frontmatterType: null,
   },
   leadership: {
-    label: "Leadership reflection",
+    label: "Reflexión de liderazgo",
     destination: "career-development/leadership-reflections.md",
     requiresTitle: true,
     singleton: false,
     frontmatterType: null,
   },
   achievement: {
-    label: "Achievement",
+    label: "Logro",
     destination: "career-development/achievements.md",
     requiresTitle: true,
     singleton: false,
@@ -262,7 +269,7 @@ function renderDocument(
     case "aiExperiment":
       return `${frontmatter}# ${title}\n\n${renderSections(sections, "##")}\n`;
     case "monthlyReview":
-      return `${frontmatter}# Monthly Review\n\n${renderSections(sections, "##")}\n`;
+      return `${frontmatter}# Revisión mensual\n\n${renderSections(sections, "##")}\n`;
     case "knowledge":
       return `${frontmatter}# ${title}\n\n${sections.map((section) => section.body).join("\n\n")}\n`;
     case "leadership":

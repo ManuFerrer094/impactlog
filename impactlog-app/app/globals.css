@@ -346,6 +346,29 @@ p.errors {
   color: inherit;
 }
 
+.public-warning {
+  padding: 12px 14px;
+  border: 1px solid #d89216;
+  border-radius: 8px;
+  background: color-mix(in srgb, #f3b33d 16%, var(--surface));
+}
+
+.github-connection {
+  display: grid;
+  gap: 10px;
+}
+
+.github-connection p {
+  margin: 0;
+}
+
+.github-connection.success {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+}
+
 /* Dashboard */
 
 .dashboard {
@@ -585,4 +608,104 @@ pre.markdown {
   overflow-wrap: anywhere;
   font-size: 0.9rem;
   line-height: 1.6;
+}
+
+/* Informe */
+
+.report-page {
+  display: grid;
+  gap: 20px;
+}
+
+.report-controls {
+  display: grid;
+  gap: 14px;
+}
+
+.report-controls h1,
+.report-controls p {
+  margin: 0;
+}
+
+.preset-actions,
+.date-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.date-range .field {
+  width: 200px;
+}
+
+.report {
+  padding: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.report section {
+  margin-top: 30px;
+}
+
+.report-header {
+  padding-bottom: 22px;
+  border-bottom: 2px solid var(--accent);
+}
+
+.report-header h1 {
+  font-size: 2rem;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.report-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.report-metrics div {
+  display: grid;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--code-bg);
+}
+
+.report-metrics strong { font-size: 1.8rem; }
+.report-metrics span { color: var(--muted); }
+
+.evidence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.evidence-list span,
+.evidence-list small { display: block; }
+.report footer { margin-top: 40px; color: var(--muted); font-size: .8rem; }
+
+@media print {
+  :root { color-scheme: light; }
+  body { background: white; color: #17202a; }
+  .site-header, .no-print { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .report { border: 0; padding: 0; }
+  .report a { color: inherit; text-decoration: none; }
+  .report section { break-inside: avoid; }
+  @page { size: A4; margin: 18mm; }
 }

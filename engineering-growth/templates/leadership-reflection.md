@@ -1,33 +1,33 @@
-# [YYYY-MM-DD - Reflection title]
+# [AAAA-MM-DD - Título de la reflexión]
 
-## Situation
+## Situación
 
-Describe the challenge and relevant constraints without identifying people or projects.
+Describe el reto y sus restricciones sin identificar personas ni proyectos.
 
-## My responsibility
+## Mi responsabilidad
 
-Clarify your role, scope of influence, and what was outside your control.
+Aclarar tu papel, capacidad de influencia y qué estaba fuera de tu control.
 
-## Actions taken
+## Acciones realizadas
 
-Summarize what you did and how you worked with others.
+Resume qué hiciste y cómo colaboraste con otras personas.
 
-## Decisions and reasoning
+## Decisiones y razonamiento
 
-Explain your choices, alternatives, and the information available at the time.
+Explica tus elecciones, alternativas y la información disponible.
 
-## Outcome
+## Resultado
 
-Describe the observed result and your contribution; acknowledge uncertainty.
+Describe el resultado observado y tu contribución, reconociendo la incertidumbre.
 
-## What went well?
+## ¿Qué salió bien?
 
-Identify effective behaviors worth repeating.
+Identifica comportamientos eficaces que merezca la pena repetir.
 
-## What could improve?
+## ¿Qué podría mejorar?
 
-Identify gaps in communication, judgment, or execution.
+Identifica carencias de comunicación, criterio o ejecución.
 
-## What would I do differently next time?
+## ¿Qué haría de otra manera la próxima vez?
 
-Choose a concrete adjustment for a similar situation.
+Elige un cambio concreto para una situación similar.

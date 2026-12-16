@@ -4,32 +4,32 @@ date: YYYY-MM-DD
 tags: []
 ---
 
-# Monthly Review
+# Revisión mensual
 
-## Main contributions
+## Contribuciones principales
 
-Summarize meaningful contributions and link to evidence.
+Resume las contribuciones relevantes y enlaza sus evidencias.
 
-## Technical challenges
+## Retos técnicos
 
-Highlight significant problems, how you approached them, and unresolved issues.
+Destaca problemas significativos, cómo los abordaste y qué queda pendiente.
 
-## Key learnings
+## Aprendizajes clave
 
-Capture lessons that changed your understanding or practice.
+Recoge aprendizajes que hayan cambiado tu comprensión o tu práctica.
 
-## Decisions and investigations
+## Decisiones e investigaciones
 
-Link relevant records and summarize their implications.
+Enlaza los registros relevantes y resume sus implicaciones.
 
-## Collaboration and leadership
+## Colaboración y liderazgo
 
-Reflect on how you supported others, influenced decisions, or took responsibility.
+Reflexiona sobre cómo ayudaste a otras personas, influiste o asumiste responsabilidad.
 
-## Areas for improvement
+## Áreas de mejora
 
-Identify the most important gaps in skills or working habits.
+Identifica las carencias más importantes en habilidades o hábitos.
 
-## Priorities for next month
+## Prioridades para el próximo mes
 
-Choose a few realistic priorities and how you will recognize progress.
+Elige prioridades realistas e indica cómo reconocerás el progreso.

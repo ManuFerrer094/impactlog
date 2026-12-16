@@ -104,7 +104,7 @@ function journalEntry(file: MarkdownFile): Entry {
 
   const entry = datedEntry(file, "monthlyReview");
   const period = /^\*\*Period:\*\*\s*(\d{4}-\d{2})/m.exec(file.body)?.[1] ?? entry.date.slice(0, 7);
-  return { ...entry, title: `Monthly Review · ${period}` };
+  return { ...entry, title: `Revisión mensual · ${period}` };
 }
 
 function capitalize(value: string): string {
@@ -114,7 +114,8 @@ function capitalize(value: string): string {
 function adrEntry(file: MarkdownFile): Entry {
   const match = /^(\d{4})-(.+)\.md$/.exec(file.name);
   const rawStatus = metaString(file, "status") ?? /^\*\*Status:\*\*\s*(.+?)\s*$/m.exec(file.body)?.[1];
-  const status = rawStatus ? capitalize(rawStatus) : "Unknown";
+  const statusLabels: Record<string, string> = { proposed: "Propuesto", accepted: "Aceptado", rejected: "Rechazado", superseded: "Sustituido" };
+  const status = rawStatus ? (statusLabels[rawStatus.toLowerCase()] ?? capitalize(rawStatus)) : "Desconocido";
   return {
     ...baseEntry(file, "adr", humanize(match?.[2] ?? file.name.replace(/\.md$/, "")), null),
     detail: match ? `ADR ${match[1]} · ${status}` : status,
@@ -189,6 +190,20 @@ export interface DocumentView {
   title: string;
   markdown: string;
   absolutePath: string;
+}
+
+export interface IndexedDocument extends DocumentView {
+  relativePath: string;
+  entryIndex: number | null;
+}
+
+export async function loadAllDocuments(): Promise<IndexedDocument[]> {
+  const entries = await loadEntries();
+  const documents = await Promise.all(entries.map(async (entry) => {
+    const document = await readDocument(entry.relativePath, entry.entryIndex);
+    return document && { ...document, relativePath: entry.relativePath, entryIndex: entry.entryIndex };
+  }));
+  return documents.filter((document): document is IndexedDocument => document !== null);
 }
 
 export async function readDocument(relativePath: string, entryIndex: number | null): Promise<DocumentView | null> {

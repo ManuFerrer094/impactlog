@@ -1,9 +1,13 @@
 ---
 type: knowledge
 date: 2026-12-15
-tags: [nx]
+tags: [ejemplo, nx]
 ---
 
-# He profundizado en NX
+# Ejemplo ficticio: migraciones incrementales con Nx
 
-He aprendido a aplicar migraciones a un proyecto X
+Este documento es un ejemplo ficticio que puedes borrar al configurar tu fork.
+
+Las migraciones de Nx se pueden revisar y aplicar de forma incremental. Conviene separar la actualización de dependencias de los cambios generados, ejecutar las comprobaciones del workspace entre pasos y versionar cualquier ajuste manual.
+
+La estrategia reduce el tamaño de cada diagnóstico, pero no sustituye la lectura de las notas de versión ni las pruebas específicas de cada aplicación.

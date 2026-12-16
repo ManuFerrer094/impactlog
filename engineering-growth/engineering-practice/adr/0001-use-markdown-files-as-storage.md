@@ -5,7 +5,7 @@ status: accepted
 tags: [architecture, storage]
 ---
 
-# Use Markdown files as storage
+# Usar archivos Markdown como almacenamiento
 
 ## Context and problem
 

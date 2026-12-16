@@ -3,8 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Engineering Growth",
-  description: "Panel y registro semanal local para la base de conocimiento engineering-growth.",
+  title: "ImpactLog",
+  description: "Registra tu crecimiento profesional y prepara informes basados en evidencias.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -14,10 +14,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="page">
           <header className="site-header">
             <Link href="/" className="brand">
-              Engineering Growth
+              ImpactLog
             </Link>
             <nav>
               <Link href="/">Panel</Link>
+              <Link href="/report">Generar informe</Link>
               <Link href="/new" className="button primary">
                 Nuevo registro
               </Link>

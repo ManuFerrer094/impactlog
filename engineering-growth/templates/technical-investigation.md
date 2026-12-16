@@ -4,36 +4,36 @@ date: YYYY-MM-DD
 tags: []
 ---
 
-# [Investigation title]
+# [Título de la investigación]
 
-## Problem statement
+## Definición del problema
 
-Define the problem and what a successful resolution would look like.
+Define el problema y qué resultado se consideraría satisfactorio.
 
-## Context
+## Contexto
 
-Describe relevant constraints, symptoms, and conditions for reproducing the issue.
+Describe restricciones, síntomas y condiciones de reproducción.
 
-## Findings
+## Hallazgos
 
-Record evidence and how it was obtained; separate confirmed findings from hypotheses.
+Registra evidencias y cómo se obtuvieron; separa hechos confirmados de hipótesis.
 
-## Alternatives considered
+## Alternativas consideradas
 
-Compare viable approaches against the problem and constraints.
+Compara los enfoques viables frente al problema y sus restricciones.
 
-## Proposed solution
+## Solución propuesta
 
-Describe the recommended approach and how it would be validated.
+Describe el enfoque recomendado y cómo se validaría.
 
-## Trade-offs and risks
+## Compromisos y riesgos
 
-Identify costs, limitations, uncertainties, and possible regressions.
+Identifica costes, limitaciones, incertidumbres y posibles regresiones.
 
-## Conclusion
+## Conclusión
 
-Summarize what the evidence supports and any remaining questions or next steps.
+Resume qué respaldan las evidencias y qué preguntas o pasos quedan pendientes.
 
-## References
+## Referencias
 
-Link related notes and relevant public sources.
+Enlaza notas relacionadas y fuentes públicas relevantes.

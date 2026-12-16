@@ -1,15 +1,15 @@
-# Achievements
+# Logros
 
-Record outcomes you can substantiate, not aspirations or routine activity. Describe your contribution to shared results accurately and keep all evidence non-sensitive.
+Registra resultados que puedas justificar, no aspiraciones ni actividad rutinaria. Describe con precisión tu contribución y evita información sensible.
 
-## Record format
+## Formato del registro
 
-Append each achievement under a `YYYY-MM-DD - Achievement title` heading:
+Añade cada logro bajo un encabezado `AAAA-MM-DD - Título del logro`:
 
-- **Achievement:** The outcome and why it mattered.
-- **My contribution:** Your specific role in making the outcome possible.
-- **Evidence:** Measured results or a clear qualitative observation, including how the outcome was verified.
-- **Capability demonstrated:** The technical judgment, autonomy, collaboration, or leadership skill shown.
-- **Related notes:** Relative links to supporting contribution records, reflections, or journal entries.
+- **Logro:** El resultado y por qué fue importante.
+- **Mi contribución:** Tu papel concreto para hacerlo posible.
+- **Evidencia:** Resultados medidos u observaciones cualitativas y cómo se verificaron.
+- **Capacidad demostrada:** Criterio, autonomía, colaboración o liderazgo mostrado.
+- **Notas relacionadas:** Enlaces relativos a contribuciones, reflexiones o diario.
 
-Do not invent metrics, infer impact from effort alone, or claim sole credit for team outcomes. Add an achievement only when a real result is available.
+No inventes métricas ni deduzcas impacto solo del esfuerzo. Registra un logro cuando exista un resultado real.

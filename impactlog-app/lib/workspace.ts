@@ -32,8 +32,8 @@ async function readdirOrEmpty(target: string) {
 
 const KNOWLEDGE_SECTIONS: SectionDefinition[] = [
   {
-    heading: "Content",
-    hint: "Explain the concept in your own words: how it works, when to use it, its limitations, and supporting references.",
+    heading: "Contenido",
+    hint: "Explica el concepto con tus palabras: cómo funciona, cuándo usarlo, sus limitaciones y referencias.",
   },
 ];
 
@@ -65,7 +65,7 @@ export function parseTemplateSections(markdown: string): SectionDefinition[] {
 
 export function parseRecordFormat(markdown: string): SectionDefinition[] {
   const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^## Record format\s*$/.test(line));
+  const start = lines.findIndex((line) => /^## (?:Record format|Formato del registro)\s*$/.test(line));
   if (start < 0) return [];
 
   const sections: SectionDefinition[] = [];

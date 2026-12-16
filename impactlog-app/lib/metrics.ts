@@ -84,7 +84,7 @@ export function computeMetrics(entries: Entry[], today: string, activityWeeks = 
     increment(weekCounts, weekStart(entry.date));
     if (entry.date.startsWith(currentMonth)) thisMonth += 1;
     if (entry.date <= today && (!lastEntryDate || entry.date > lastEntryDate)) lastEntryDate = entry.date;
-    if (entry.kind === "adr") increment(adrStatuses, entry.group ?? "Unknown");
+    if (entry.kind === "adr") increment(adrStatuses, entry.group ?? "Desconocido");
     if (entry.kind === "knowledge") increment(knowledgeTopics, entry.group ?? "general");
     for (const tag of entry.tags) increment(tags, tag);
   }

@@ -1,15 +1,15 @@
-# Technical Contributions
+# Contribuciones técnicas
 
-Record meaningful technical contributions, not a list of completed tasks. Explain your reasoning and distinguish your work from the team's work. Include only real, generalized, non-sensitive evidence.
+Registra contribuciones técnicas relevantes, no una lista de tareas. Explica tu razonamiento y distingue tu trabajo del resultado del equipo.
 
-## Record format
+## Formato del registro
 
-Append each contribution under a `YYYY-MM-DD - Contribution title` heading:
+Añade cada contribución bajo un encabezado `AAAA-MM-DD - Título`:
 
-- **Context and contribution:** The problem or opportunity and what you contributed.
-- **My role and actions:** Your responsibility and the work you personally carried out.
-- **Technical reasoning:** Important choices, constraints, and trade-offs.
-- **Impact and evidence:** Observed benefits, how they were verified, and any uncertainty. Use metrics only when measured.
-- **Related notes:** Relative links to relevant journal entries, investigations, ADRs, or knowledge notes.
+- **Contexto y contribución:** El problema u oportunidad y qué aportaste.
+- **Mi papel y acciones:** Tu responsabilidad y el trabajo que realizaste.
+- **Razonamiento técnico:** Decisiones, restricciones y compromisos importantes.
+- **Impacto y evidencia:** Beneficios observados, verificación e incertidumbre.
+- **Notas relacionadas:** Enlaces a diario, investigaciones, ADR o notas de conocimiento.
 
-Prioritize contributions that demonstrate technical depth, sound judgment, maintainability, or enabling others. Add records only when there is actual work to describe.
+Prioriza contribuciones que demuestren profundidad, criterio, mantenibilidad o ayuda a otras personas.

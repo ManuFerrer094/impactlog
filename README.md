@@ -1,13 +1,25 @@
-# impactlog
+# ImpactLog
 
-Personal engineering growth log: a Markdown knowledge base plus a small local app to capture weekly records and review progress.
+Registro personal de crecimiento profesional basado en Markdown. Permite conservar evidencias, revisar el progreso y generar informes para reviews técnicas.
 
-| Folder | Contents |
+| Carpeta | Contenido |
 | --- | --- |
-| [engineering-growth](engineering-growth/README.md) | The knowledge base: journal, technical knowledge, ADRs, investigations, AI experiments, career evidence, and templates. Plain Markdown with YAML frontmatter. |
-| [impactlog-app](impactlog-app/README.md) | Local Next.js app with a dashboard and a weekly "Nuevo registro" form. No database or backend; it reads and writes the Markdown files. |
+| [engineering-growth](engineering-growth/README.md) | Base de conocimiento: diario, ADR, investigaciones, experimentos, aprendizaje y evidencias profesionales. |
+| [impactlog-app](impactlog-app/README.md) | Aplicación Next.js con panel, captura semanal e informes imprimibles. |
 
-## Quick start
+## Crea tu propio ImpactLog gratis
+
+1. Pulsa **Fork** en GitHub y conserva el nombre `impactlog` (también funciona otro nombre).
+2. En tu fork abre **Settings → Pages → Build and deployment** y selecciona **GitHub Actions**.
+3. Abre **Actions → Publicar ImpactLog → Run workflow**.
+4. Cuando termine, visita `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+5. En **Nuevo registro**, sigue el enlace para crear un token fine-grained limitado a ese repositorio y concede solamente `Contents: Read and write`.
+
+El repositorio y la web son públicos en el plan gratuito. No incluyas información confidencial, datos de clientes, credenciales, enlaces internos ni código privado. El token se conserva solo en la pestaña durante la sesión y nunca se incorpora al repositorio.
+
+Cada registro crea un commit en tu fork. Ese commit vuelve a ejecutar el workflow y actualiza la web en unos minutos.
+
+## Desarrollo local
 
 ```powershell
 cd impactlog-app
@@ -15,8 +27,10 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:3000.
+Abre http://127.0.0.1:3000. Para probar el guardado contra GitHub, define `NEXT_PUBLIC_GITHUB_OWNER`, `NEXT_PUBLIC_GITHUB_REPOSITORY` y `NEXT_PUBLIC_GITHUB_BRANCH` antes de iniciar la aplicación.
 
-The storage decision is documented in [ADR 0001](engineering-growth/engineering-practice/adr/0001-use-markdown-files-as-storage.md).
+## Actualizar un fork
 
-Personal documentation only: it contains no confidential, client, or internal company information.
+Usa **Sync fork → Update branch** desde GitHub. Tus registros viven en `engineering-growth`; si una actualización toca el mismo archivo, GitHub pedirá resolver el conflicto antes de mezclarla.
+
+La decisión de almacenamiento está documentada en el [ADR 0001](engineering-growth/engineering-practice/adr/0001-use-markdown-files-as-storage.md).

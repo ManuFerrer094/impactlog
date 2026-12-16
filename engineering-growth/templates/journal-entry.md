@@ -4,28 +4,28 @@ date: YYYY-MM-DD
 tags: []
 ---
 
-# [Entry title]
+# [Título de la entrada]
 
-## Context
+## Contexto
 
-Briefly describe the setting and why the experience mattered.
+Describe brevemente la situación y por qué fue importante.
 
-## What happened?
+## ¿Qué ocurrió?
 
-Summarize the relevant events and your involvement.
+Resume los hechos relevantes y tu participación.
 
-## Technical observations
+## Observaciones técnicas
 
-Record concrete observations; distinguish facts from assumptions.
+Registra observaciones concretas y distingue hechos de suposiciones.
 
-## What did I learn?
+## ¿Qué aprendí?
 
-Explain the lesson and how it changes your understanding.
+Explica el aprendizaje y cómo cambia tu forma de entender el problema.
 
-## What would I do differently?
+## ¿Qué haría de otra manera?
 
-Identify a specific change in approach and why it would help.
+Identifica un cambio concreto de enfoque y por qué ayudaría.
 
-## Follow-up actions
+## Acciones de seguimiento
 
-List practical next steps and how to check their completion.
+Enumera los siguientes pasos y cómo comprobarás que se han completado.

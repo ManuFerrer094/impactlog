@@ -4,36 +4,36 @@ date: YYYY-MM-DD
 tags: []
 ---
 
-# [Experiment title]
+# [Título del experimento]
 
-## Objective
+## Objetivo
 
-State what you want to test and how success will be assessed.
+Indica qué quieres probar y cómo evaluarás el resultado.
 
-## Tool and configuration
+## Herramienta y configuración
 
-Record the tool, model or version, relevant settings, and permissions; exclude secrets.
+Registra herramienta, modelo o versión, ajustes y permisos; excluye secretos.
 
-## Use case
+## Caso de uso
 
-Describe the bounded task and why AI assistance might help.
+Describe la tarea acotada y por qué podría ayudar la IA.
 
-## Experiment
+## Experimento
 
-Describe the steps, sanitized inputs, and comparison baseline when available.
+Describe los pasos, entradas anonimizadas y referencia de comparación.
 
-## Results
+## Resultados
 
-Record observed outcomes and how you verified them; do not present expectations as results.
+Registra resultados observados y cómo los verificaste; no presentes expectativas como resultados.
 
-## Limitations
+## Limitaciones
 
-Identify failures, reliability concerns, and boundaries of the evidence.
+Identifica fallos, problemas de fiabilidad y límites de la evidencia.
 
-## Lessons learned
+## Aprendizajes
 
-Explain what the experiment taught you about the workflow and your own judgment.
+Explica qué aprendiste sobre el flujo y tu propio criterio.
 
-## Potential improvements
+## Posibles mejoras
 
-Suggest specific changes or follow-up tests.
+Propón cambios concretos o pruebas de seguimiento.

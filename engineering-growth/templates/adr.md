@@ -5,28 +5,28 @@ status: proposed # proposed | accepted | rejected | superseded
 tags: []
 ---
 
-# [Decision title]
+# [Título de la decisión]
 
-## Context and problem
+## Contexto y problema
 
-Describe the problem, relevant constraints, and why a decision is needed.
+Describe el problema, las restricciones y por qué hace falta una decisión.
 
-## Decision drivers
+## Criterios de decisión
 
-List the criteria that matter most for this choice.
+Enumera los criterios más importantes para esta elección.
 
-## Considered alternatives
+## Alternativas consideradas
 
-Summarize viable options, including the current approach when relevant.
+Resume las opciones viables, incluido el enfoque actual cuando sea relevante.
 
-## Decision
+## Decisión
 
-State the chosen approach and why it best fits the decision drivers.
+Explica el enfoque elegido y por qué encaja con los criterios.
 
-## Consequences and trade-offs
+## Consecuencias y compromisos
 
-Describe benefits, costs, risks, and implications for future changes.
+Describe beneficios, costes, riesgos e implicaciones futuras.
 
-## References
+## Referencias
 
-Link supporting investigations, public sources, and related or superseding ADRs.
+Enlaza investigaciones, fuentes públicas y ADR relacionados.
