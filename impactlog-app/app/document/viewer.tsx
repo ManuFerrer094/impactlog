@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { IndexedDocument } from "@/lib/dashboard";
-import { githubConfig, GitHubError, mutateDocument, validateGitHubAccess } from "@/lib/github";
+import { githubConfig, GitHubError, mutateDocument, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
 
 export function DocumentViewer({ documents }: { documents: IndexedDocument[] }) {
   const params = useSearchParams();
@@ -112,7 +112,7 @@ function DocumentConnection({ onConnect }: { onConnect: (token: string, user: st
     <section className="github-connection panel">
       <h2>Conectar para modificar</h2>
       <p className="muted">Usa un token limitado a <strong>{githubConfig.owner}/{githubConfig.repository}</strong> con permiso <strong>Contents: Read and write</strong>.</p>
-      <p><a href="https://github.com/settings/personal-access-tokens/new?name=ImpactLog" target="_blank" rel="noreferrer">Crear token en GitHub</a></p>
+      <p><a href={tokenCreationUrl} target="_blank" rel="noreferrer">Crear token en GitHub</a></p>
       <label className="field"><span>Token</span><input type="password" autoComplete="off" value={draftToken} onChange={(event) => setDraftToken(event.target.value)} /></label>
       {error && <p className="errors">{error}</p>}
       <button type="button" disabled={!draftToken.trim() || checking} onClick={() => startChecking(async () => {

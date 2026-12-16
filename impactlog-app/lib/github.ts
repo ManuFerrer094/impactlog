@@ -14,6 +14,18 @@ export const githubConfig: GitHubConfig = {
 
 export class GitHubError extends Error {}
 
+// Pre-fills the fine-grained token form; GitHub cannot pre-select the repository, so the user still picks it.
+export const tokenCreationUrl = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+  name: "ImpactLog",
+  description: "Escritura desde ImpactLog",
+  ...(githubConfig.owner ? { target_name: githubConfig.owner } : {}),
+  expires_in: "90",
+  contents: "write",
+})}`;
+
+const MISSING_WRITE_PERMISSION =
+  "El token no tiene permiso de escritura. Edítalo en GitHub y, en Repository permissions, cambia Contents a «Read and write».";
+
 async function request<T>(token: string, path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`https://api.github.com${path}`, {
     ...init,
@@ -27,6 +39,9 @@ async function request<T>(token: string, path: string, init?: RequestInit): Prom
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    if (response.status === 403 && /not accessible by personal access token/i.test(body?.message ?? "")) {
+      throw new GitHubError(MISSING_WRITE_PERMISSION);
+    }
     throw new GitHubError(body?.message ?? `GitHub respondió con el estado ${response.status}.`);
   }
   return response.json() as Promise<T>;
@@ -54,11 +69,18 @@ function assertRelativeDocumentPath(relativePath: string): void {
 export async function validateGitHubAccess(token: string, config = githubConfig): Promise<string> {
   if (!config.owner || !config.repository) throw new GitHubError("El build no identifica el repositorio de GitHub.");
   const user = await request<{ login: string }>(token, "/user");
-  const repository = await request<{ permissions?: { push?: boolean } }>(
-    token,
-    `/repos/${config.owner}/${config.repository}`,
-  );
-  if (!repository.permissions?.push) throw new GitHubError("El token no tiene permiso de escritura en este fork.");
+  const repositoryPath = `/repos/${config.owner}/${config.repository}`;
+  const repository = await request<{ permissions?: { push?: boolean } }>(token, repositoryPath).catch((error) => {
+    throw error instanceof GitHubError && /not found/i.test(error.message)
+      ? new GitHubError(`El token no tiene acceso a ${config.owner}/${config.repository}. En Repository access, elige «Only select repositories» y añade este repositorio.`)
+      : error;
+  });
+  if (!repository.permissions?.push) throw new GitHubError(MISSING_WRITE_PERMISSION);
+  // `permissions` reflects the user, not the token, so a read-only token would pass; an unreferenced blob proves write access without changing the repository.
+  await request(token, `${repositoryPath}/git/blobs`, {
+    method: "POST",
+    body: JSON.stringify({ content: "impactlog-write-check\n", encoding: "utf-8" }),
+  });
   return user.login;
 }
 

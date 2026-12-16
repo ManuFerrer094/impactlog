@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
-import { commitFiles, githubConfig, GitHubError, validateGitHubAccess } from "@/lib/github";
+import { commitFiles, githubConfig, GitHubError, tokenCreationUrl, validateGitHubAccess } from "@/lib/github";
 import {
   ADR_STATUSES,
   ADR_STATUS_LABELS,
@@ -431,7 +431,7 @@ function GitHubConnection({ token, user, onConnect, onDisconnect }: {
       <button type="button" onClick={onDisconnect}>Desconectar</button>
     </section>
   );
-  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=ImpactLog&description=Escritura%20desde%20ImpactLog`;
+  const tokenUrl = tokenCreationUrl;
   return (
     <section className="github-connection panel">
       <h2>Conectar el fork</h2>
